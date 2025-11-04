@@ -392,18 +392,38 @@ document.getElementById("educatorForm").addEventListener("submit", async (e) => 
     try {
       // Collect form data
       const formData = new FormData(document.getElementById("educatorForm"));
-      
+
       // Add preferred days
       const selectedDays = Array.from(document.querySelectorAll('.days-grid input[type="checkbox"]:checked'))
         .map(cb => cb.value);
-      selectedDays.forEach(day => {
-        formData.append('preferredDays[]', day);
-      });
-      
-      // Send data to server
-      const response = await fetch('submit_form.php', {
+
+      // Convert FormData to JSON object
+      const jsonData = {};
+      for (let [key, value] of formData.entries()) {
+        jsonData[key] = value;
+      }
+
+      // Add preferred days array to JSON
+      jsonData.preferredDays = selectedDays;
+      jsonData.daysPerWeek = parseInt(jsonData.daysPerWeek);
+
+      // Handle year field - convert to number if present
+      if (jsonData.year) {
+        jsonData.year = parseInt(jsonData.year);
+      }
+
+      // Handle curriculum value (convert "other" to "Other" to match backend)
+      if (jsonData.curriculum === 'other') {
+        jsonData.curriculum = 'Other';
+      }
+
+      // Send data to backend API
+      const response = await fetch('http://localhost:5000/api/students/register', {
         method: 'POST',
-        body: formData
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(jsonData)
       });
       
       const result = await response.json();
